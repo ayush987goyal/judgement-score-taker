@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spade as Spades } from "lucide-react"
@@ -14,9 +14,17 @@ export default function SetupScreen({ onSetupComplete }: SetupScreenProps) {
   const [playerCount, setPlayerCount] = useState<number | "">("")
   const [players, setPlayers] = useState<string[]>([])
   const [showNameInput, setShowNameInput] = useState(false)
+  const playerInputRefs = useRef<(HTMLInputElement | null)[]>([])
+
+  // Focus first input when name input screen shows
+  useEffect(() => {
+    if (showNameInput && playerInputRefs.current[0]) {
+      playerInputRefs.current[0]?.focus()
+    }
+  }, [showNameInput])
 
   const handlePlayerCountSubmit = () => {
-    if (playerCount && playerCount > 1 && playerCount <= 8) {
+    if (playerCount && playerCount > 1) {
       setPlayers(Array(playerCount).fill(""))
       setShowNameInput(true)
     }
@@ -26,6 +34,28 @@ export default function SetupScreen({ onSetupComplete }: SetupScreenProps) {
     const newPlayers = [...players]
     newPlayers[index] = name
     setPlayers(newPlayers)
+  }
+
+  const handlePlayerCountKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && playerCount && playerCount > 1) {
+      e.preventDefault()
+      handlePlayerCountSubmit()
+    }
+  }
+
+  const handlePlayerNameKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (e.key === "Enter") {
+      e.preventDefault()
+      const nextIndex = index + 1
+      
+      if (nextIndex < players.length) {
+        // Move to next input
+        playerInputRefs.current[nextIndex]?.focus()
+      } else if (isPlayersValid) {
+        // All inputs filled, submit the form
+        handleStartGame()
+      }
+    }
   }
 
   const handleStartGame = () => {
@@ -60,16 +90,17 @@ export default function SetupScreen({ onSetupComplete }: SetupScreenProps) {
               <Input
                 type="number"
                 min="2"
-                max="8"
                 value={playerCount}
                 onChange={(e) => setPlayerCount(e.target.value ? Number(e.target.value) : "")}
-                placeholder="2-8 players"
+                onKeyDown={handlePlayerCountKeyDown}
+                placeholder="2+ players"
                 className="w-full bg-input text-foreground border-border text-lg"
+                autoFocus
               />
             </div>
             <Button
               onClick={handlePlayerCountSubmit}
-              disabled={!playerCount || playerCount < 2 || playerCount > 8}
+              disabled={!playerCount || playerCount < 2}
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
             >
               Continue
@@ -83,11 +114,16 @@ export default function SetupScreen({ onSetupComplete }: SetupScreenProps) {
                 <div key={index}>
                   <label className="block text-sm text-muted-foreground mb-1">Player {index + 1}</label>
                   <Input
+                    ref={(el) => {
+                      playerInputRefs.current[index] = el
+                    }}
                     type="text"
                     value={name}
                     onChange={(e) => handlePlayerNameChange(index, e.target.value)}
+                    onKeyDown={(e) => handlePlayerNameKeyDown(e, index)}
                     placeholder={`Player ${index + 1}`}
                     className="w-full bg-input text-foreground border-border text-base"
+                    enterKeyHint="next"
                   />
                 </div>
               ))}
