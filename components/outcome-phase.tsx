@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Check, X } from "lucide-react"
@@ -46,36 +46,36 @@ export default function OutcomePhase({ players, predictions, onSubmit }: Outcome
             return (
               <div
                 key={player.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-secondary/20 rounded-lg border border-border"
+                className="flex items-center justify-between gap-3 p-4 bg-secondary/20 rounded-lg border border-border"
               >
-                <div className="min-w-0">
-                  <p className="font-medium text-foreground">{player.name}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-foreground truncate">{player.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    Predicted: {predicted} hand{predicted !== 1 ? "s" : ""}
+                    {predicted} hand{predicted !== 1 ? "s" : ""}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 shrink-0">
                   <button
                     onClick={() => handleOutcomeSelect(player.id, true)}
-                    className={`p-2 rounded transition ${
+                    className={`p-3 rounded-lg transition min-w-[44px] ${
                       outcome === true
                         ? "bg-green-600 text-white"
                         : "bg-secondary border border-border text-muted-foreground hover:bg-secondary/80"
                     }`}
                     aria-label={`${player.name} success`}
                   >
-                    <Check className="w-5 h-5" />
+                    <Check className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleOutcomeSelect(player.id, false)}
-                    className={`p-2 rounded transition ${
+                    className={`p-3 rounded-lg transition min-w-[44px] ${
                       outcome === false
                         ? "bg-red-600 text-white"
                         : "bg-secondary border border-border text-muted-foreground hover:bg-secondary/80"
                     }`}
                     aria-label={`${player.name} failed`}
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>

@@ -4,8 +4,9 @@ import { useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Plus, Minus } from "lucide-react"
+import { Plus, Minus, Spade, Heart, Club, Diamond } from "lucide-react"
 import type { GameState, Player } from "@/types/game"
+import { TRUMP_SUITS, SUIT_SYMBOLS, type Suit } from "@/types/game"
 
 interface PredictionPhaseProps {
   gameState: GameState
@@ -15,54 +16,72 @@ interface PredictionPhaseProps {
 }
 
 export default function PredictionPhase({ gameState, currentPlayer, cardsPerRound, onSubmit }: PredictionPhaseProps) {
-  const [currentPrediction, setCurrentPrediction] = useState<number | null>(null)
+  const [currentPrediction, setCurrentPrediction] = useState<number>(0)
   const [showError, setShowError] = useState(false)
 
-  const previousPredictionsSum = useMemo(() => {
-    const previousPlayers = gameState.players.slice(0, gameState.currentPlayerIndex)
-    return previousPlayers.reduce((sum, player) => {
-      const predictions = gameState.predictions[gameState.currentRound] || {}
-      return sum + (predictions[player.id] ?? 0)
-    }, 0)
-  }, [gameState, gameState.currentRound, gameState.currentPlayerIndex])
+  // Reset state when current player changes
+  const [lastPlayerId, setLastPlayerId] = useState<number | null>(null)
+  if (currentPlayer.id !== lastPlayerId) {
+    setCurrentPrediction(0)
+    setShowError(false)
+    setLastPlayerId(currentPlayer.id)
+  }
 
-  const isLastPlayer = gameState.currentPlayerIndex === gameState.players.length - 1
+  // Calculate current trump suit
+  const currentTrumpSuit = TRUMP_SUITS[gameState.currentRound % TRUMP_SUITS.length]
+  
+  // Get the corresponding icon component
+  const getSuitIcon = (suit: Suit) => {
+    switch (suit) {
+      case "Spades": return Spade
+      case "Hearts": return Heart
+      case "Clubs": return Club
+      case "Diamonds": return Diamond
+      default: return Spade
+    }
+  }
+  
+  const TrumpIcon = getSuitIcon(currentTrumpSuit)
+
+  const currentRoundPredictions = gameState.predictions[gameState.currentRound] || {}
+  
+  const previousPredictionsSum = useMemo(() => {
+    return Object.values(currentRoundPredictions).reduce((sum, prediction) => sum + prediction, 0)
+  }, [currentRoundPredictions, gameState.currentRound])
+
+  const playersWhoHavePredicted = Object.keys(currentRoundPredictions).length
+  const isLastPlayer = playersWhoHavePredicted === gameState.players.length - 1
 
   const invalidPredictionForLastPlayer = isLastPlayer
-    ? previousPredictionsSum + (currentPrediction ?? 0) === cardsPerRound
+    ? previousPredictionsSum + currentPrediction === cardsPerRound
     : false
 
   const handlePredictionChange = (value: string) => {
-    const numValue = value === "" ? null : Number(value)
-    if (numValue === null) {
-      setCurrentPrediction(null)
-    } else {
-      setCurrentPrediction(Math.max(0, Math.min(numValue, cardsPerRound)))
-    }
+    const numValue = value === "" ? 0 : Number(value)
+    setCurrentPrediction(Math.max(0, numValue))
     setShowError(false)
   }
 
-  const incrementPrediction = () => {
-    const current = currentPrediction ?? 0
-    if (current < cardsPerRound) {
-      setCurrentPrediction(current + 1)
-      setShowError(false)
+  const handlePredictionKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault()
+      handleSubmit()
     }
   }
 
+  const incrementPrediction = () => {
+    setCurrentPrediction(currentPrediction + 1)
+    setShowError(false)
+  }
+
   const decrementPrediction = () => {
-    const current = currentPrediction ?? 0
-    if (current > 0) {
-      setCurrentPrediction(current - 1)
+    if (currentPrediction > 0) {
+      setCurrentPrediction(currentPrediction - 1)
       setShowError(false)
     }
   }
 
   const handleSubmit = () => {
-    if (currentPrediction === null) {
-      return
-    }
-
     if (invalidPredictionForLastPlayer) {
       setShowError(true)
       return
@@ -71,40 +90,56 @@ export default function PredictionPhase({ gameState, currentPlayer, cardsPerRoun
     onSubmit(currentPrediction)
   }
 
-  const remainingPlayers = gameState.players.length - gameState.currentPlayerIndex - 1
+  const remainingPlayers = gameState.players.length - playersWhoHavePredicted - 1
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <div className="text-center">
-        <h2 className="text-2xl sm:text-3xl font-semibold text-foreground mb-2">
+    <div className="flex flex-col items-center justify-center min-h-[80vh] space-y-6 sm:space-y-8">
+      <div className="text-center space-y-3">
+        <h2 className="text-2xl sm:text-3xl font-semibold text-foreground">
           Round {gameState.currentRound + 1} of {gameState.numRounds}
         </h2>
+        <div className="flex items-center justify-center gap-2 text-lg sm:text-xl">
+          <span className="text-muted-foreground">Trump:</span>
+          <TrumpIcon 
+            className={`w-6 h-6 sm:w-8 sm:h-8 ${
+              currentTrumpSuit === 'Hearts' || currentTrumpSuit === 'Diamonds' 
+                ? 'text-red-500' 
+                : 'text-foreground'
+            }`} 
+          />
+          <span className="font-semibold text-foreground">{currentTrumpSuit}</span>
+        </div>
         <p className="text-muted-foreground text-sm">
           {cardsPerRound} hand{cardsPerRound !== 1 ? "s" : ""} per player
         </p>
       </div>
 
-      <Card className="p-6 sm:p-8 border border-border">
+      <Card className="w-full max-w-2xl p-6 sm:p-8 border border-border">
         <div className="space-y-6 sm:space-y-8">
           <div className="text-center">
             <p className="text-muted-foreground text-sm mb-2">Current Player</p>
             <p className="text-3xl sm:text-4xl font-bold text-primary">{currentPlayer.name}</p>
           </div>
 
-          {gameState.currentPlayerIndex > 0 && (
+          {playersWhoHavePredicted > 0 && (
             <div className="bg-secondary/30 border border-secondary rounded-lg p-4">
               <p className="text-sm text-muted-foreground mb-3">Previous predictions</p>
               <div className="flex flex-wrap gap-3">
-                {gameState.players.slice(0, gameState.currentPlayerIndex).map((player) => {
-                  const predictions = gameState.predictions[gameState.currentRound] || {}
-                  const predicted = predictions[player.id] ?? 0
-                  return (
-                    <div key={player.id} className="text-sm">
-                      <span className="text-foreground font-medium">{player.name}:</span>{" "}
-                      <span className="text-primary font-semibold">{predicted}</span>
-                    </div>
-                  )
-                })}
+                {gameState.players
+                  .filter((player) => {
+                    const predictions = gameState.predictions[gameState.currentRound] || {}
+                    return predictions[player.id] !== undefined
+                  })
+                  .map((player) => {
+                    const predictions = gameState.predictions[gameState.currentRound] || {}
+                    const predicted = predictions[player.id]
+                    return (
+                      <div key={player.id} className="text-sm">
+                        <span className="text-foreground font-medium">{player.name}:</span>{" "}
+                        <span className="text-primary font-semibold">{predicted}</span>
+                      </div>
+                    )
+                  })}
               </div>
               <div className="mt-3 pt-3 border-t border-secondary">
                 <p className="text-sm text-foreground">
@@ -131,10 +166,12 @@ export default function PredictionPhase({ gameState, currentPlayer, cardsPerRoun
                 type="number"
                 min="0"
                 max={cardsPerRound}
-                value={currentPrediction ?? ""}
+                value={currentPrediction}
                 onChange={(e) => handlePredictionChange(e.target.value)}
-                placeholder="0"
+                onKeyDown={handlePredictionKeyDown}
                 className="w-20 text-center bg-background border-border text-2xl font-semibold"
+                autoFocus
+                enterKeyHint="done"
               />
               <button
                 onClick={incrementPrediction}
@@ -146,29 +183,20 @@ export default function PredictionPhase({ gameState, currentPlayer, cardsPerRoun
             </div>
           </div>
 
-          {isLastPlayer && (
+          {isLastPlayer && previousPredictionsSum <= cardsPerRound && (
             <div className="mt-6 p-4 bg-accent/10 border border-accent rounded-lg text-sm">
               <p className="text-foreground">
-                Current sum (excluding you): <span className="font-semibold">{previousPredictionsSum}</span>
+                You cannot predict exactly <span className="font-bold">{cardsPerRound - previousPredictionsSum}</span> hand(s)
               </p>
               <p className="text-muted-foreground mt-1">
-                You cannot predict {cardsPerRound - previousPredictionsSum} hand
-                {cardsPerRound - previousPredictionsSum !== 1 ? "s" : ""}
-              </p>
-            </div>
-          )}
-
-          {showError && isLastPlayer && (
-            <div className="p-4 bg-destructive/10 border border-destructive rounded-lg text-sm">
-              <p className="text-destructive">
-                Your prediction would make the total equal {cardsPerRound}. Choose a different number.
+                Current sum (excluding you): <span className="font-semibold">{previousPredictionsSum}</span>
               </p>
             </div>
           )}
 
           <Button
             onClick={handleSubmit}
-            disabled={currentPrediction === null || invalidPredictionForLastPlayer}
+            disabled={invalidPredictionForLastPlayer}
             className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
             size="lg"
           >

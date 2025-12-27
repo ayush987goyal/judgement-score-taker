@@ -15,3 +15,14 @@ export interface GameState {
 }
 
 export type GamePhase = "prediction" | "outcome" | "scores"
+
+export type Suit = "Spades" | "Hearts" | "Clubs" | "Diamonds"
+
+export const TRUMP_SUITS: Suit[] = ["Spades", "Hearts", "Clubs", "Diamonds"]
+
+export const SUIT_SYMBOLS: Record<Suit, string> = {
+  "Spades": "♠️",
+  "Hearts": "♥️",
+  "Clubs": "♣️",
+  "Diamonds": "♦️"
+}

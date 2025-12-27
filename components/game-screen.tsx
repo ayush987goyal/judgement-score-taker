@@ -24,23 +24,29 @@ export default function GameScreen({ gameState, setGameState, onReset }: GameScr
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
 
   const handlePredictionSubmit = (prediction: number) => {
-    // Store current player's prediction
-    if (!gameState.predictions[gameState.currentRound]) {
-      gameState.predictions[gameState.currentRound] = {}
+    // Create updated game state with new prediction
+    const updatedGameState = { ...gameState }
+    updatedGameState.predictions = { ...gameState.predictions }
+    
+    if (!updatedGameState.predictions[gameState.currentRound]) {
+      updatedGameState.predictions[gameState.currentRound] = {}
+    } else {
+      updatedGameState.predictions[gameState.currentRound] = { ...updatedGameState.predictions[gameState.currentRound] }
     }
-    gameState.predictions[gameState.currentRound][currentPlayer.id] = prediction
+    
+    updatedGameState.predictions[gameState.currentRound][currentPlayer.id] = prediction
 
     // Check if all players have predicted
     const allPredicted = gameState.players.every(
-      (p) => gameState.predictions[gameState.currentRound][p.id] !== undefined,
+      (p) => updatedGameState.predictions[gameState.currentRound][p.id] !== undefined,
     )
 
     if (allPredicted) {
       // Move to outcome phase
+      setGameState(updatedGameState)
       setPhase("outcome")
     } else {
       // Move to next player
-      const updatedGameState = { ...gameState }
       updatedGameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length
       setGameState(updatedGameState)
     }
@@ -79,7 +85,8 @@ export default function GameScreen({ gameState, setGameState, onReset }: GameScr
   const handleContinueNextRound = () => {
     const updatedGameState = { ...gameState }
     updatedGameState.currentRound += 1
-    updatedGameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length
+    // The starting player for each round rotates: round 0 starts with player 0, round 1 with player 1, etc.
+    updatedGameState.currentPlayerIndex = updatedGameState.currentRound % gameState.players.length
     setGameState(updatedGameState)
     setPhase("prediction")
   }
