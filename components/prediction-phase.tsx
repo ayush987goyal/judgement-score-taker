@@ -5,7 +5,7 @@ import { useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Plus, Minus, Spade, Heart, Club, Diamond } from "lucide-react"
+import { Plus, Minus, Spade, Heart, Club, Diamond, ArrowLeft } from "lucide-react"
 import type { GameState, Player, Suit } from "@/types/game"
 import { TRUMP_SUITS } from "@/types/game"
 
@@ -13,6 +13,8 @@ interface PredictionPhaseProps {
   gameState: GameState
   currentPlayer: Player
   cardsPerRound: number
+  initialPrediction?: number
+  onBack?: () => void
   onSubmit: (playerPrediction: number) => void
 }
 
@@ -35,9 +37,12 @@ export default function PredictionPhase({
   gameState,
   currentPlayer,
   cardsPerRound,
+  initialPrediction = 0,
+  onBack,
   onSubmit,
 }: PredictionPhaseProps) {
-  const [currentPrediction, setCurrentPrediction] = useState<number>(0)
+  const clampPrediction = (value: number) => Math.min(cardsPerRound, Math.max(0, value))
+  const [currentPrediction, setCurrentPrediction] = useState<number>(() => clampPrediction(initialPrediction))
 
   const currentTrumpSuit = TRUMP_SUITS[gameState.currentRound % TRUMP_SUITS.length]
   const TrumpIcon = getSuitIcon(currentTrumpSuit)
@@ -54,8 +59,6 @@ export default function PredictionPhase({
   const invalidPredictionForLastPlayer = isLastPlayer
     ? previousPredictionsSum + currentPrediction === cardsPerRound
     : false
-
-  const clampPrediction = (value: number) => Math.min(cardsPerRound, Math.max(0, value))
 
   const handlePredictionChange = (value: string) => {
     if (value === "") {
@@ -92,7 +95,7 @@ export default function PredictionPhase({
   const remainingPlayers = gameState.players.length - playersWhoHavePredicted - 1
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[80vh] space-y-6 sm:space-y-8">
+    <div className="flex flex-col items-center justify-center min-h-[75vh] space-y-6 sm:space-y-8">
       <div className="text-center space-y-3">
         <h2 className="text-2xl sm:text-3xl font-semibold text-foreground">
           Round {gameState.currentRound + 1} of {gameState.numRounds}
@@ -194,14 +197,29 @@ export default function PredictionPhase({
             </div>
           )}
 
-          <Button
-            onClick={handleSubmit}
-            disabled={invalidPredictionForLastPlayer}
-            className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-            size="lg"
-          >
-            Confirm Prediction
-          </Button>
+          <div className="space-y-2.5">
+            <Button
+              onClick={handleSubmit}
+              disabled={invalidPredictionForLastPlayer}
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+              size="lg"
+            >
+              Confirm Prediction
+            </Button>
+
+            {playersWhoHavePredicted > 0 && onBack && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={onBack}
+                className="w-full text-muted-foreground hover:text-foreground"
+                size="sm"
+              >
+                <ArrowLeft className="w-4 h-4 mr-1.5" />
+                Edit Previous Player&apos;s Bid
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 
