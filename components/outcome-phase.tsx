@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Check, X } from "lucide-react"
@@ -9,19 +8,25 @@ import type { Player } from "@/types/game"
 interface OutcomePhaseProps {
   players: Player[]
   predictions: Record<number, number>
+  outcomes: Record<number, boolean>
+  onOutcomesChange: (outcomes: Record<number, boolean>) => void
   onSubmit: (outcomes: Record<number, boolean>) => void
 }
 
-export default function OutcomePhase({ players, predictions, onSubmit }: OutcomePhaseProps) {
-  const [outcomes, setOutcomes] = useState<Record<number, boolean>>({})
-
+export default function OutcomePhase({
+  players,
+  predictions,
+  outcomes,
+  onOutcomesChange,
+  onSubmit,
+}: OutcomePhaseProps) {
   const allOutcomesSelected = players.every((p) => outcomes[p.id] !== undefined)
 
   const handleOutcomeSelect = (playerId: number, success: boolean) => {
-    setOutcomes((prev) => ({
-      ...prev,
+    onOutcomesChange({
+      ...outcomes,
       [playerId]: success,
-    }))
+    })
   }
 
   const handleSubmit = () => {
@@ -56,8 +61,9 @@ export default function OutcomePhase({ players, predictions, onSubmit }: Outcome
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button
+                    type="button"
                     onClick={() => handleOutcomeSelect(player.id, true)}
-                    className={`p-3 rounded-lg transition min-w-[44px] ${
+                    className={`p-3 rounded-lg transition min-w-[44px] flex items-center justify-center ${
                       outcome === true
                         ? "bg-green-600 text-white"
                         : "bg-secondary border border-border text-muted-foreground hover:bg-secondary/80"
@@ -67,8 +73,9 @@ export default function OutcomePhase({ players, predictions, onSubmit }: Outcome
                     <Check className="w-4 h-4" />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleOutcomeSelect(player.id, false)}
-                    className={`p-3 rounded-lg transition min-w-[44px] ${
+                    className={`p-3 rounded-lg transition min-w-[44px] flex items-center justify-center ${
                       outcome === false
                         ? "bg-red-600 text-white"
                         : "bg-secondary border border-border text-muted-foreground hover:bg-secondary/80"

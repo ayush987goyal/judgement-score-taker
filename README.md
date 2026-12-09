@@ -1,30 +1,34 @@
-# Judgement score taker
+# Judgement Score Taker
 
-*Automatically synced with your [v0.app](https://v0.app) deployments*
+A zero-login, offline-ready mobile web app for tracking scores during tabletop sessions of **Judgement** (also known as *Kachufool* or *Oh Hell*).
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/ayush-goyals-projects-195efd9a/v0-judgement-score-taker)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/i6niP8URiZi)
+## Features
 
-## Overview
+- **Classic `N → 1` Judgement Flow:** Automatically calculates `floor(52 / players)` rounds, rotates the starting bidder each round, cycles trump suits (`♠ ♥ ♣ ♦`), and enforces the last-bidder hook rule (total bids cannot equal hands dealt).
+- **Session Persistence:** Active games — including mid-round bids and partial outcome selections — persist automatically in `localStorage` with a **Resume Game** banner on Setup if you accidentally refresh or close the tab.
+- **Recent Player Groups:** Saves your recent player rosters locally for one-tap setup on future game nights.
+- **Offline PWA Support:** Installable Progressive Web App with a Network-First Service Worker so it works reliably on flights, trains, or spotty Wi-Fi while still picking up new deploys when online.
+- **Tie-Aware Recap & Shareable Summary:** Competition ranking (`T#1`), co-winner handling, round-by-round `bid (✓/✗)` scorecard table, cumulative score progression chart, and one-tap copyable summary for group chats.
 
-This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
+## Scoring
 
-## Deployment
+- **Exact prediction:** `10 + predicted hands`
+- **Missed prediction:** `0`
 
-Your project is live at:
+## Tech Stack
 
-**[https://vercel.com/ayush-goyals-projects-195efd9a/v0-judgement-score-taker](https://vercel.com/ayush-goyals-projects-195efd9a/v0-judgement-score-taker)**
+- [Next.js](https://nextjs.org/) (App Router) + React 19 + TypeScript
+- [Tailwind CSS v4](https://tailwindcss.com/) + [Lucide Icons](https://lucide.dev/)
 
-## Build your app
+## Local Development
 
-Continue building your app on:
+```bash
+pnpm install
+pnpm dev
+```
 
-**[https://v0.app/chat/i6niP8URiZi](https://v0.app/chat/i6niP8URiZi)**
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## How It Works
-
-1. Create and modify your project using [v0.app](https://v0.app)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+```bash
+pnpm build
+```

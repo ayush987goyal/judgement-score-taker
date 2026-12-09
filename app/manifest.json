@@ -1,7 +1,14 @@
 {
-  "name": "Judgement Score Taker App",
-  "short_name": "Judgement Score Taker",
+  "name": "Judgement Score Taker",
+  "short_name": "Judgement",
+  "description": "Zero-login score tracker for the card game Judgement (Oh Hell / Kachufool)",
   "icons": [
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/web-app-manifest-192x192.png",
       "sizes": "192x192",
@@ -12,11 +19,18 @@
       "src": "/web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ],
   "theme_color": "#5194d5",
   "start_url": "/",
+  "scope": "/",
   "background_color": "#ffffff",
   "display": "standalone",
   "orientation": "portrait"

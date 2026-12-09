@@ -1,22 +1,32 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useMemo } from "react"
 import PredictionPhase from "./prediction-phase"
 import OutcomePhase from "./outcome-phase"
 import ScoresDisplay from "./scores-display"
-import type { GameState } from "@/types/game"
+import type { GamePhase, GameState } from "@/types/game"
 
 interface GameScreenProps {
   gameState: GameState
-  setGameState: (state: GameState) => void
+  phase: GamePhase
+  draftOutcomes: Record<number, boolean>
+  onSessionChange: (
+    nextGameState: GameState,
+    nextPhase: GamePhase,
+    nextDraftOutcomes: Record<number, boolean>,
+  ) => void
   onReset: () => void
+  onPlayAgainSamePlayers: () => void
 }
 
-type PhaseType = "prediction" | "outcome" | "round-scores" | "final-scores"
-
-export default function GameScreen({ gameState, setGameState, onReset }: GameScreenProps) {
-  const [phase, setPhase] = useState<PhaseType>("prediction")
-
+export default function GameScreen({
+  gameState,
+  phase,
+  draftOutcomes,
+  onSessionChange,
+  onReset,
+  onPlayAgainSamePlayers,
+}: GameScreenProps) {
   const cardsPerRound = useMemo(() => {
     return gameState.numRounds - gameState.currentRound
   }, [gameState.currentRound, gameState.numRounds])
@@ -24,71 +34,73 @@ export default function GameScreen({ gameState, setGameState, onReset }: GameScr
   const currentPlayer = gameState.players[gameState.currentPlayerIndex]
 
   const handlePredictionSubmit = (prediction: number) => {
-    // Create updated game state with new prediction
-    const updatedGameState = { ...gameState }
-    updatedGameState.predictions = { ...gameState.predictions }
-    
-    if (!updatedGameState.predictions[gameState.currentRound]) {
-      updatedGameState.predictions[gameState.currentRound] = {}
-    } else {
-      updatedGameState.predictions[gameState.currentRound] = { ...updatedGameState.predictions[gameState.currentRound] }
+    const clampedPrediction = Math.min(cardsPerRound, Math.max(0, prediction))
+    const currentRoundPredictions = {
+      ...(gameState.predictions[gameState.currentRound] ?? {}),
+      [currentPlayer.id]: clampedPrediction,
     }
-    
-    updatedGameState.predictions[gameState.currentRound][currentPlayer.id] = prediction
 
-    // Check if all players have predicted
-    const allPredicted = gameState.players.every(
-      (p) => updatedGameState.predictions[gameState.currentRound][p.id] !== undefined,
-    )
+    const updatedGameState: GameState = {
+      ...gameState,
+      predictions: {
+        ...gameState.predictions,
+        [gameState.currentRound]: currentRoundPredictions,
+      },
+    }
+
+    const allPredicted = gameState.players.every((p) => currentRoundPredictions[p.id] !== undefined)
 
     if (allPredicted) {
-      // Move to outcome phase
-      setGameState(updatedGameState)
-      setPhase("outcome")
+      onSessionChange(updatedGameState, "outcome", {})
     } else {
-      // Move to next player
       updatedGameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length
-      setGameState(updatedGameState)
+      onSessionChange(updatedGameState, "prediction", {})
     }
   }
 
+  const handleDraftOutcomesChange = (nextDraftOutcomes: Record<number, boolean>) => {
+    onSessionChange(gameState, "outcome", nextDraftOutcomes)
+  }
+
   const handleOutcomeSubmit = (outcomes: Record<number, boolean>) => {
-    // Calculate scores for this round
     const roundScores: Record<number, number> = {}
 
     gameState.players.forEach((player) => {
-      const predicted = gameState.predictions[gameState.currentRound][player.id] ?? 0
+      const predicted = gameState.predictions[gameState.currentRound]?.[player.id] ?? 0
       const succeeded = outcomes[player.id]
       roundScores[player.id] = succeeded ? 10 + predicted : 0
     })
 
-    // Update game state
-    const updatedGameState = { ...gameState }
-    updatedGameState.outcomes[gameState.currentRound] = outcomes
-    updatedGameState.roundScores[gameState.currentRound] = roundScores
-
-    // Update total scores
-    updatedGameState.players = updatedGameState.players.map((p) => ({
-      ...p,
-      score: p.score + (roundScores[p.id] ?? 0),
-    }))
-
-    setGameState(updatedGameState)
-
-    if (gameState.currentRound + 1 >= gameState.numRounds) {
-      setPhase("final-scores")
-    } else {
-      setPhase("round-scores")
+    const updatedGameState: GameState = {
+      ...gameState,
+      outcomes: {
+        ...gameState.outcomes,
+        [gameState.currentRound]: { ...outcomes },
+      },
+      roundScores: {
+        ...gameState.roundScores,
+        [gameState.currentRound]: roundScores,
+      },
+      players: gameState.players.map((p) => ({
+        ...p,
+        score: p.score + (roundScores[p.id] ?? 0),
+      })),
     }
+
+    const nextPhase: GamePhase =
+      gameState.currentRound + 1 >= gameState.numRounds ? "final-scores" : "round-scores"
+
+    onSessionChange(updatedGameState, nextPhase, {})
   }
 
   const handleContinueNextRound = () => {
-    const updatedGameState = { ...gameState }
-    updatedGameState.currentRound += 1
-    // The starting player for each round rotates: round 0 starts with player 0, round 1 with player 1, etc.
-    updatedGameState.currentPlayerIndex = updatedGameState.currentRound % gameState.players.length
-    setGameState(updatedGameState)
-    setPhase("prediction")
+    const nextRound = gameState.currentRound + 1
+    const updatedGameState: GameState = {
+      ...gameState,
+      currentRound: nextRound,
+      currentPlayerIndex: nextRound % gameState.players.length,
+    }
+    onSessionChange(updatedGameState, "prediction", {})
   }
 
   return (
@@ -96,6 +108,7 @@ export default function GameScreen({ gameState, setGameState, onReset }: GameScr
       <div className="max-w-4xl mx-auto">
         {phase === "prediction" ? (
           <PredictionPhase
+            key={`${gameState.currentRound}-${currentPlayer.id}`}
             gameState={gameState}
             currentPlayer={currentPlayer}
             cardsPerRound={cardsPerRound}
@@ -104,13 +117,20 @@ export default function GameScreen({ gameState, setGameState, onReset }: GameScr
         ) : phase === "outcome" ? (
           <OutcomePhase
             players={gameState.players}
-            predictions={gameState.predictions[gameState.currentRound]}
+            predictions={gameState.predictions[gameState.currentRound] ?? {}}
+            outcomes={draftOutcomes}
+            onOutcomesChange={handleDraftOutcomesChange}
             onSubmit={handleOutcomeSubmit}
           />
         ) : phase === "round-scores" ? (
           <ScoresDisplay gameState={gameState} isRoundComplete={true} onContinue={handleContinueNextRound} />
         ) : (
-          <ScoresDisplay gameState={gameState} isRoundComplete={false} onPlayAgain={onReset} />
+          <ScoresDisplay
+            gameState={gameState}
+            isRoundComplete={false}
+            onPlayAgain={onReset}
+            onPlayAgainSamePlayers={onPlayAgainSamePlayers}
+          />
         )}
       </div>
     </div>
